@@ -63,7 +63,7 @@ if not check_password():
 
 # --- PLAYBOOK DATA LOADER ---
 PLAYBOOK_DIR = Path("playbook")
-CATEGORIES = ["Core Principles", "Man", "Zone", "SLOB", "Defense"]
+CATEGORIES = ["Core Principles", "Man", "Zone", "BLOB", "SLOB", "Defense"]
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 
 
