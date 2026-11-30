@@ -83,8 +83,13 @@ def get_plays_in_category(category: str) -> dict[str, dict]:
         if file_path.name.startswith(".") or file_path.is_dir():
             continue
 
-        stem = file_path.stem
-        ext = file_path.suffix.lower()
+        # Handle accidental Windows '.json.txt' double extensions cleanly
+        if file_path.name.lower().endswith(".json.txt"):
+            stem = file_path.name[:-9]
+            ext = ".json"
+        else:
+            stem = file_path.stem
+            ext = file_path.suffix.lower()
 
         if stem not in plays:
             plays[stem] = {
@@ -93,6 +98,7 @@ def get_plays_in_category(category: str) -> dict[str, dict]:
                 "image": None,
                 "notes": None,
                 "video": None,
+                "error": None,
             }
 
         if ext == ".pdf":
@@ -105,11 +111,14 @@ def get_plays_in_category(category: str) -> dict[str, dict]:
             plays[stem]["video"] = str(file_path)
         elif ext == ".json":
             try:
-                data = json.loads(file_path.read_text(encoding="utf-8"))
+                raw_text = file_path.read_text(encoding="utf-8").strip()
+                data = json.loads(raw_text)
                 if data.get("video_url"):
                     plays[stem]["video"] = data["video_url"]
-            except json.JSONDecodeError:
-                pass
+                else:
+                    plays[stem]["error"] = f"`{file_path.name}` is missing the `\"video_url\"` key."
+            except json.JSONDecodeError as exc:
+                plays[stem]["error"] = f"Formatting typo in `{file_path.name}`: {exc}"
 
     return plays
 
@@ -160,7 +169,7 @@ st.subheader(selected_category)
 if not PLAYBOOK_DIR.exists():
     st.info(
         "Create a `playbook/` folder in your repository with subfolders: "
-        "`Core Principles`, `Man`, `Zone`, `SLOB`, `BLOB` and `Defense`."
+        "`Core Principles`, `Man`, `Zone`, `BLOB`, `SLOB`, and `Defense`."
     )
     st.stop()
 
@@ -171,6 +180,9 @@ if not plays:
 if selected_stem:
     play = plays[selected_stem]
     st.title(play["title"])
+
+    if play["error"]:
+        st.error(play["error"])
 
     # 1. Play Diagram or PDF
     if play["image"]:
@@ -188,5 +200,5 @@ if selected_stem:
         st.markdown("### Game / Practice Film")
         st.video(play["video"])
 
-    if not any([play["image"], play["pdf"], play["notes"], play["video"]]):
+    if not any([play["image"], play["pdf"], play["notes"], play["video"], play["error"]]):
         st.warning("This entry has no diagram, PDF, notes, or video attached yet.")
